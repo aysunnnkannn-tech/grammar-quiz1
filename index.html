@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grammar Revision Quiz – BAU Prep</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --card: #fffdf7;
+    --ink: #1a1208;
+    --soft: #6b5e4a;
+    --accent: #c8440a;
+    --accent2: #2d6e4f;
+    --accent3: #1b4a7a;
+    --line: #d6cdbf;
+    --correct: #2d6e4f;
+    --wrong: #c8440a;
+    --warn-bg: #fff4ee;
+    --correct-bg: #edf7f2;
+    --shadow: 0 4px 24px rgba(26,18,8,0.10);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+  /* ── TEACHER PANEL ── */
+  #teacher-panel {
+    position: fixed; top: 0; right: 0; width: 300px; height: 100vh;
+    background: var(--ink); color: #f5f0e8;
+    padding: 28px 20px; overflow-y: auto;
+    border-left: 3px solid var(--accent);
+    z-index: 100;
+    transition: transform .3s;
+  }
+  #teacher-panel h2 { font-family: 'Playfair Display', serif; font-size: 1.15rem; margin-bottom: 18px; letter-spacing: .03em; color: #f5f0e8; }
+  .tp-meta { font-size: .72rem; color: #a89e8e; margin-bottom: 16px; }
+  .tp-student { background: #2a201a; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .tp-name { font-weight: 600; font-size: .85rem; margin-bottom: 6px; }
+  .tp-bar-bg { background: #3d3028; border-radius: 4px; height: 8px; overflow: hidden; margin-bottom: 6px; }
+  .tp-bar { height: 100%; background: var(--accent2); border-radius: 4px; transition: width .5s; }
+  .tp-score { font-size: .75rem; color: #a89e8e; }
+  .tp-empty { font-size: .8rem; color: #7a6e62; font-style: italic; }
+  #toggle-panel {
+    position: fixed; top: 50%; right: 300px; transform: translateY(-50%);
+    background: var(--ink); color: #f5f0e8; border: none; cursor: pointer;
+    padding: 10px 6px; border-radius: 8px 0 0 8px; font-size: 1.1rem;
+    z-index: 101; transition: right .3s;
+  }
+  #toggle-panel.hidden { right: 0; }
+
+  /* ── MAIN AREA ── */
+  #app { margin-right: 300px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 20px 80px; transition: margin-right .3s; }
+  #app.expanded { margin-right: 0; }
+
+  /* ── ENTER SCREEN ── */
+  #enter-screen { max-width: 480px; width: 100%; text-align: center; padding-top: 60px; }
+  #enter-screen .logo { font-family: 'Playfair Display', serif; font-size: 2.8rem; font-weight: 900; line-height: 1; color: var(--ink); }
+  #enter-screen .sub { font-size: .85rem; color: var(--soft); margin: 8px 0 36px; letter-spacing: .08em; text-transform: uppercase; }
+  #enter-screen .school { font-size: .75rem; color: var(--soft); margin-bottom: 48px; }
+  .name-input { width: 100%; padding: 16px 20px; border: 2px solid var(--line); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 1rem; background: var(--card); color: var(--ink); outline: none; transition: border .2s; }
+  .name-input:focus { border-color: var(--accent); }
+  .start-btn { margin-top: 18px; width: 100%; padding: 16px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 600; cursor: pointer; letter-spacing: .04em; transition: background .2s, transform .1s; }
+  .start-btn:hover { background: #a63708; }
+  .start-btn:active { transform: scale(.98); }
+
+  /* ── QUIZ SCREEN ── */
+  #quiz-screen { max-width: 640px; width: 100%; }
+  .quiz-header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; flex-wrap: wrap; }
+  .student-tag { font-size: .8rem; font-weight: 600; background: var(--ink); color: #f5f0e8; border-radius: 20px; padding: 5px 14px; }
+  .progress-wrap { flex: 1; }
+  .progress-label { font-size: .72rem; color: var(--soft); margin-bottom: 4px; }
+  .progress-bar { background: var(--line); border-radius: 4px; height: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width .4s; }
+  .score-badge { font-size: .8rem; font-weight: 600; background: var(--accent2); color: #fff; border-radius: 20px; padding: 5px 14px; }
+
+  .section-heading { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .section-sub { font-size: .8rem; color: var(--soft); margin-bottom: 20px; text-transform: uppercase; letter-spacing: .06em; }
+
+  .question-card { background: var(--card); border-radius: var(--radius); padding: 28px 28px 24px; box-shadow: var(--shadow); border: 1.5px solid var(--line); margin-bottom: 16px; }
+  .q-number { font-size: .72rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+  .q-text { font-size: 1rem; line-height: 1.65; color: var(--ink); margin-bottom: 20px; }
+  .q-text em { font-style: italic; color: var(--soft); }
+
+  /* MC options */
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt-btn {
+    padding: 12px 14px; background: var(--bg); border: 1.5px solid var(--line);
+    border-radius: 10px; text-align: left; font-family: 'DM Sans', sans-serif;
+    font-size: .88rem; cursor: pointer; transition: background .15s, border .15s;
+    color: var(--ink); line-height: 1.4;
+  }
+  .opt-btn:hover:not(:disabled) { background: #ece6d9; border-color: var(--soft); }
+  .opt-btn.selected-wrong { background: #fde8e0; border-color: var(--wrong); color: var(--wrong); }
+  .opt-btn.correct-reveal { background: var(--correct-bg); border-color: var(--correct); color: var(--correct); font-weight: 600; }
+  .opt-btn:disabled { cursor: not-allowed; }
+  .opt-label { font-weight: 700; margin-right: 6px; color: var(--accent3); }
+
+  /* Fill-in */
+  .fill-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .fill-input { flex: 1; padding: 11px 16px; border: 1.5px solid var(--line); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: .95rem; background: var(--bg); color: var(--ink); outline: none; transition: border .2s; }
+  .fill-input:focus { border-color: var(--accent3); }
+  .fill-input.correct { border-color: var(--correct); background: var(--correct-bg); color: var(--correct); font-weight: 600; }
+  .fill-input.wrong { border-color: var(--wrong); background: var(--warn-bg); }
+  .fill-input:disabled { cursor: not-allowed; }
+  .check-btn { padding: 11px 18px; background: var(--accent3); color: #fff; border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .2s; white-space: nowrap; }
+  .check-btn:hover { background: #163d6a; }
+
+  /* Feedback */
+  .feedback { border-radius: 10px; padding: 12px 16px; font-size: .88rem; margin-top: 12px; display: none; line-height: 1.5; }
+  .feedback.show { display: block; }
+  .feedback.wrong-fb { background: var(--warn-bg); border: 1.5px solid #f0b89a; color: #7a2e0a; }
+  .feedback.correct-fb { background: var(--correct-bg); border: 1.5px solid #a0d4bc; color: #1d5038; }
+  .feedback .fb-title { font-weight: 700; margin-bottom: 3px; }
+
+  .next-btn { margin-top: 16px; padding: 13px 28px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: .95rem; font-weight: 600; cursor: pointer; transition: background .2s; display: none; }
+  .next-btn.show { display: inline-block; }
+  .next-btn:hover { background: #a63708; }
+
+  /* Fill-in word bank */
+  .wordbank { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding: 14px; background: #ece6d9; border-radius: 10px; }
+  .wb-word { padding: 5px 12px; background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; font-size: .82rem; font-weight: 600; color: var(--accent3); }
+
+  /* ── FINISH SCREEN ── */
+  #finish-screen { max-width: 480px; width: 100%; text-align: center; padding-top: 60px; display: none; }
+  .finish-title { font-family: 'Playfair Display', serif; font-size: 2.2rem; font-weight: 900; margin-bottom: 8px; }
+  .finish-score { font-size: 4rem; font-weight: 300; color: var(--accent); margin: 20px 0 6px; }
+  .finish-total { font-size: 1rem; color: var(--soft); margin-bottom: 30px; }
+  .finish-breakdown { background: var(--card); border-radius: 14px; padding: 20px 24px; text-align: left; border: 1.5px solid var(--line); box-shadow: var(--shadow); }
+  .fb-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+  .fb-row:last-child { border-bottom: none; }
+  .fb-part { font-weight: 600; }
+  .fb-pts { font-weight: 700; color: var(--accent2); }
+
+  @media (max-width: 700px) {
+    #teacher-panel { display: none; }
+    #toggle-panel { display: none; }
+    #app { margin-right: 0 !important; padding: 24px 14px 60px; }
+    .options { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="teacher-panel">
+  <h2>📊 Live Scores</h2>
+  <div class="tp-meta" id="tp-meta">No students yet.</div>
+  <div id="tp-students"></div>
+</div>
+<button id="toggle-panel" title="Toggle teacher panel">◀</button>
+
+<div id="app">
+
+  <!-- ENTER SCREEN -->
+  <div id="enter-screen">
+    <div class="logo">Grammar<br>Revision I</div>
+    <div class="sub">Bahçeşehir University · Prep-C</div>
+    <div class="school">School of Foreign Languages · English Preparatory School</div>
+    <input class="name-input" id="student-name" type="text" placeholder="Enter your full name…" autocomplete="off" />
+    <button class="start-btn" onclick="startQuiz()">Start Quiz →</button>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen" style="display:none">
+    <div class="quiz-header">
+      <div class="student-tag" id="hdr-name"></div>
+      <div class="progress-wrap">
+        <div class="progress-label" id="prog-label"></div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+      </div>
+      <div class="score-badge" id="hdr-score">0 pts</div>
+    </div>
+    <div id="question-area"></div>
+  </div>
+
+  <!-- FINISH SCREEN -->
+  <div id="finish-screen">
+    <div class="finish-title">Well done! 🎉</div>
+    <div id="f-name" style="font-size:1rem;color:var(--soft);margin-bottom:4px"></div>
+    <div class="finish-score" id="f-score"></div>
+    <div class="finish-total" id="f-total"></div>
+    <div class="finish-breakdown" id="f-breakdown"></div>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────
+const PARTS = [
+  {
+    id: 'A', title: 'Part A: Passive Voice',
+    instruction: 'Choose the correct option.',
+    type: 'mc',
+    questions: [
+      {
+        text: 'Experienced sports people say that ice _____ at once when a footballer or a basketball player _____ an injury to his / her leg.',
+        options: ['must apply / has suffered','should be applied / suffers','had to be applied / would suffer','can apply / is suffering'],
+        answer: 1,
+        clue: 'Think: who applies the ice? The sentence is impersonal — ice is applied BY someone. Use passive + simple present for general truths.'
+      },
+      {
+        text: 'A letter _____ much faster when the zip code ______.',
+        options: ['travels / is indicated','has travelled / has indicated','travels / indicated','travelled / indicated'],
+        answer: 0,
+        clue: 'General/habitual facts use simple present. The zip code is indicated (passive) — something is done to it.'
+      },
+      {
+        text: 'Daniel was very seriously ill when he was in primary school and _____ by a private tutor at home for two years.',
+        options: ['should be taught','to be taught','need to be taught','had to be taught'],
+        answer: 3,
+        clue: 'The context is past tense and shows necessity/obligation. "Had to be taught" = past obligation + passive.'
+      },
+      {
+        text: 'The business accident victims _____ with the money that was given by the manager and _____ to take it to the court.',
+        options: ["weren't satisfied / threatened","haven't satisfied / are threatening","aren't satisfied / was threatened","wasn't satisfied / were threatened"],
+        answer: 0,
+        clue: '"Victims" is plural. Both verbs should be past tense passive. The manager gave money (past), so the victims were not satisfied (past).'
+      },
+      {
+        text: 'Alex and Jenny _____ to think about any problems that could affect the sales of the newly designed product before it _____ on the market.',
+        options: ['asked / put','asked / has been put','were asked / was put','have been asked / puts'],
+        answer: 2,
+        clue: '"Alex and Jenny" need a plural passive verb (were asked). The product is singular, so "was put" (passive) is correct.'
+      },
+      {
+        text: 'In this old age home, all kinds of pills _____ very carefully before they_____ to old people.',
+        options: ['counted / were handed','are counted / are handed','were counted / to be handed','have counted / handed'],
+        answer: 1,
+        clue: 'This describes a habitual process (present routine). Use simple present passive for both blanks: "are counted / are handed".'
+      },
+      {
+        text: 'After the accident, no information about Maria\'s uncle\'s condition _____ by the doctors so the family began to feel very anxious.',
+        options: ['has given out','was given out','gave out','gives out'],
+        answer: 1,
+        clue: '"The family began to feel anxious" → past context. Passive needed: "was given out" (past simple passive).'
+      }
+    ]
+  },
+  {
+    id: 'B', title: 'Part B: Noun Clauses (−ever words)',
+    instruction: 'Fill in the blanks with the correct -ever word.',
+    type: 'fill',
+    wordbank: ['whatever','whenever','wherever','whoever','whichever','however','whatever','whichever'],
+    questions: [
+      { text: 'You can arrange the furniture ______________ you want.', answer: 'however', clue: 'The way/manner you want → use "however" (in whatever way).' },
+      { text: 'You must have your car serviced every year or every 10.000 km, ______________ happens first.', answer: 'whichever', clue: 'Choosing between two options (year OR km) → "whichever" (of the two options that comes first).' },
+      { text: 'We must do ______________ is necessary to bring the attackers to justice.', answer: 'whatever', clue: '"Whatever" = anything that. It refers to things/actions.' },
+      { text: 'As I only need a computer to work, I can do it from ______________ I want.', answer: 'wherever', clue: '"From any place" → "wherever" (any place where).' },
+      { text: '______________ took the decision is responsible for what has happened.', answer: 'whoever', clue: '"The person who took the decision" → "whoever" (any person who).' },
+      { text: '______________ hard I try, I still can\'t find a job.', answer: 'however', clue: '"No matter how hard" → "however" (used with adjectives/adverbs).' },
+      { text: 'You can ask me ______________ you have a question.', answer: 'whenever', clue: '"At any time that" → "whenever" (any time).' },
+      { text: 'I understand English or German, so you can speak ______________ you prefer.', answer: 'whichever', clue: 'Choosing between two languages → "whichever" (either one of the two).' }
+    ]
+  },
+  {
+    id: 'C', title: 'Part C: Relative Clauses',
+    instruction: 'Choose the correct option.',
+    type: 'mc',
+    questions: [
+      { text: 'Social media networks are an excellent tool ________ you can use to promote your business.', options: ['that','which','whose','where'], answer: 0, clue: '"Tool" is a thing; the relative clause modifies it. Both "that" and "which" work, but after "tool" (restrictive clause), "that" is preferred.' },
+      { text: 'Mr. Dean, ________ had recently been fired, had a long list of misconducts.', options: ['who','that','which','why'], answer: 0, clue: 'Non-defining relative clause for a person → "who" (not "that" in non-defining clauses).' },
+      { text: 'We need to find an empty building ________ we can hide for a couple of days.', options: ['where','when','who','which'], answer: 0, clue: '"Building" is a place where something happens → use "where".' },
+      { text: 'I like the scene ________ Dorothy meets Scarecrow.', options: ['which','where','whose','that'], answer: 1, clue: '"Scene" is a place/setting where an action happens → "where".' },
+      { text: "I wasn't honest with Kenneth, ________ made him furious.", options: ['-','that','which','whose'], answer: 2, clue: 'The whole clause ("I wasn\'t honest…") is referred back to → use "which" (not "that" for non-defining clauses).' },
+      { text: "The chancellor, ________ son was arrested in the corruption operation, resigned yesterday.", options: ['whose','who','that','which'], answer: 0, clue: 'Possession: the chancellor\'s son → "whose" shows possession.' },
+      { text: "I'll never forget the day ________ we first met at the university café.", options: ['where','whose','who','when'], answer: 3, clue: '"Day" is a time expression → use "when".' },
+      { text: "The driver, ________ contract finishes at the end of the season, doesn't want to talk about his future.", options: ['when','who','whose','which'], answer: 2, clue: 'Possession: the driver\'s contract → "whose".' },
+      { text: 'You must decide the exact location ________ you are going to build your house in that location.', options: ['whose','why','which','where'], answer: 3, clue: '"Location" = a place → "where".' },
+      { text: 'The book, ________ I borrowed from the library last week, was incredibly inspiring.', options: ['who','which','whose','when'], answer: 1, clue: '"Book" is a thing, non-defining clause → "which".' }
+    ]
+  },
+  {
+    id: 'D', title: 'Part D: Gerunds & Infinitives',
+    instruction: 'Fill in the blanks with to+V or V-ing.',
+    type: 'fill-verb',
+    context: `Dear Ms Collins,\n\nI am writing 1[express] my interest in the position of Personal Assistant advertised in the newspaper last week. I am proficient at 2[type], and I know how 3[use] most word-processing software. I also have excellent organizational abilities as I used 4[work] for a very big company as an event planner. I always tend 5[look] forward to new challenges that can make me 6[grow] in my position. I enjoy 7[work] with people, I am flexible, and I don't mind 8[work] overtime. As you can see from the attached letters of reference, my previous employers considered me to be a skilled secretary. I would be pleased 9[extend] my career by working for a prestigious company like HTM. I look forward to 10[hear] from you.\n\nYours sincerely,\nJessica Jones.`,
+    questions: [
+      { verb: 'express', answer: 'to express', clue: '"I am writing to express…" — purpose infinitive after "writing".' },
+      { verb: 'type', answer: 'typing', clue: '"Proficient at + gerund" — prepositions are always followed by gerunds.' },
+      { verb: 'use', answer: 'to use', clue: '"Know how + to + verb" — infinitive after "how".' },
+      { verb: 'work', answer: 'to work', clue: '"Used to + infinitive" describes a past habit.' },
+      { verb: 'look', answer: 'to look', clue: '"Tend + to + infinitive" — "tend" is followed by the infinitive.' },
+      { verb: 'grow', answer: 'grow', clue: '"Make + object + bare infinitive" — causative "make" uses bare infinitive.' },
+      { verb: 'work', answer: 'working', clue: '"Enjoy + gerund" — "enjoy" is always followed by a gerund.' },
+      { verb: 'work', answer: 'working', clue: '"Don\'t mind + gerund" — "mind" is followed by a gerund.' },
+      { verb: 'extend', answer: 'to extend', clue: '"Pleased + to + infinitive" — adjective + infinitive pattern.' },
+      { verb: 'hear', answer: 'hearing', clue: '"Look forward to + gerund" — "to" here is a preposition, so gerund follows.' }
+    ]
+  },
+  {
+    id: 'E', title: 'Part E: If Clauses',
+    instruction: 'Choose the correct answer.',
+    type: 'mc',
+    questions: [
+      { text: 'If you _____ to enjoy your stay in a foreign country, you _____ some of its popular dishes.', options: ['want / tried','wanted / would try','want / should try','want / try'], answer: 3, clue: 'General truth/real situation → Type 0 or Type 1. "Want / try" (both present simple) = Type 0 conditional.' },
+      { text: 'If Carl _____ so careless, he _____ his good job. He is looking for a new one now.', options: ["are / wouldn't lose","weren't / wouldn't lose","hadn't been / wouldn't lose","hadn't been / wouldn't have lost"], answer: 3, clue: 'He already lost his job (past consequence) → Type 3: "hadn\'t been / wouldn\'t have lost".' },
+      { text: 'If I afforded it, I _____ buy a new wi-fi system.', options: ['would buy','will buy','bought','buy'], answer: 0, clue: '"If I afforded" = past simple → Type 2 (hypothetical). Result: "would buy".' },
+      { text: 'If he _____ real friends and a happy marriage, he _____ it, but he did it.', options: ['have / wouldn\'t do','had / wouldn\'t do','had had / wouldn\'t have done','had / won\'t do'], answer: 2, clue: '"But he did it" = it actually happened in the past → Type 3: "had had / wouldn\'t have done".' },
+      { text: 'I _____ my books to you if you _____ them back in two weeks.', options: ['would lend / give','would have lent / gave','lend / will give','will lend / give'], answer: 3, clue: 'Realistic future condition → Type 1: "will lend / give (present simple)".' },
+      { text: 'If you _____ a big luxurious house, I _____ modern furniture.', options: ['hired / can buy','hired / would buy','would hire / should buy','have hired / had bought'], answer: 1, clue: 'Hypothetical/unreal present → Type 2: "hired / would buy".' },
+      { text: 'If there had been light, we _____ our way through the forest.', options: ['would be found','had found','would have found','will find'], answer: 2, clue: '"Had been" → Type 3 (past unreal). Result: "would have found".' },
+      { text: 'Unless you _____ healthy food, you _____ seriously ill.', options: ["don't eat / could be","eat / may be","had eaten / wouldn't have been","ate / would be"], answer: 1, clue: '"Unless" = "if not". Real future possibility → Type 1: "eat / may be".' },
+      { text: 'If I had time, I _____ him in the hospital.', options: ['would have visited','will visit','would visit','visit'], answer: 2, clue: '"Had time" = past simple → Type 2 (unreal present/future). Result: "would visit".' },
+      { text: 'If you _____ bread yesterday, there _____ toast for breakfast.', options: ['had bought / was','had bought / would have been','bought / is','have bought / would'], answer: 1, clue: '"Yesterday" → past unreal → Type 3: "had bought / would have been".' },
+      { text: 'If you _____ Mary clear instructions, she _____ a dress.', options: ['give / can sew','gave / can sew','would give / sew','had given / will sew'], answer: 1, clue: 'Hypothetical present/future → Type 2: "gave / can sew" (expressing ability as a result).' }
+    ]
+  }
+];
+
+// flatten into a linear list of items
+let allItems = [];
+PARTS.forEach(part => {
+  part.questions.forEach((q, qi) => {
+    allItems.push({ part, q, qi });
+  });
+});
+const TOTAL = allItems.length;
+const TOTAL_PTS = TOTAL;
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+let studentName = '';
+let currentIdx = 0;
+let score = 0;
+let partScores = { A:0,B:0,C:0,D:0,E:0 };
+let attempts = 0; // attempts on current question
+let questionDone = false;
+
+// Teacher panel storage (localStorage, shared across tabs with same origin)
+function saveScore() {
+  try {
+    const key = 'quiz_scores';
+    const existing = JSON.parse(localStorage.getItem(key) || '{}');
+    existing[studentName] = {
+      score,
+      total: TOTAL_PTS,
+      progress: currentIdx,
+      updated: Date.now()
+    };
+    localStorage.setItem(key, JSON.stringify(existing));
+  } catch(e){}
+}
+function loadScores() {
+  try {
+    return JSON.parse(localStorage.getItem('quiz_scores') || '{}');
+  } catch(e){ return {}; }
+}
+function renderTeacher() {
+  const scores = loadScores();
+  const keys = Object.keys(scores);
+  const meta = document.getElementById('tp-meta');
+  const container = document.getElementById('tp-students');
+  if (!keys.length) {
+    meta.textContent = 'No students yet.';
+    container.innerHTML = '';
+    return;
+  }
+  meta.textContent = `${keys.length} student${keys.length>1?'s':''} active`;
+  container.innerHTML = '';
+  keys.sort((a,b) => scores[b].score - scores[a].score).forEach(name => {
+    const d = scores[name];
+    const pct = Math.round((d.score / d.total) * 100);
+    const progPct = Math.round((d.progress / TOTAL) * 100);
+    const div = document.createElement('div');
+    div.className = 'tp-student';
+    div.innerHTML = `<div class="tp-name">${name}</div>
+      <div class="tp-bar-bg"><div class="tp-bar" style="width:${pct}%"></div></div>
+      <div class="tp-score">${d.score}/${d.total} pts · ${progPct}% done</div>`;
+    container.appendChild(div);
+  });
+}
+setInterval(renderTeacher, 2000);
+
+// panel toggle
+let panelOpen = true;
+document.getElementById('toggle-panel').addEventListener('click', () => {
+  panelOpen = !panelOpen;
+  const panel = document.getElementById('teacher-panel');
+  const btn = document.getElementById('toggle-panel');
+  const app = document.getElementById('app');
+  if (panelOpen) {
+    panel.style.transform = 'translateX(0)';
+    btn.style.right = '300px';
+    btn.textContent = '◀';
+    app.classList.remove('expanded');
+  } else {
+    panel.style.transform = 'translateX(300px)';
+    btn.style.right = '0';
+    btn.textContent = '▶';
+    app.classList.add('expanded');
+  }
+});
+
+// ─────────────────────────────────────────
+// START
+// ─────────────────────────────────────────
+function startQuiz() {
+  const inp = document.getElementById('student-name').value.trim();
+  if (!inp) { document.getElementById('student-name').focus(); return; }
+  studentName = inp;
+  document.getElementById('enter-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  document.getElementById('hdr-name').textContent = studentName;
+  saveScore();
+  renderQuestion();
+}
+
+document.getElementById('student-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startQuiz();
+});
+
+// ─────────────────────────────────────────
+// RENDER QUESTION
+// ─────────────────────────────────────────
+function updateHeader() {
+  const pct = Math.round((currentIdx / TOTAL) * 100);
+  document.getElementById('prog-label').textContent = `Question ${currentIdx+1} of ${TOTAL}`;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('hdr-score').textContent = score + ' pts';
+}
+
+function renderQuestion() {
+  if (currentIdx >= TOTAL) { showFinish(); return; }
+  questionDone = false;
+  attempts = 0;
+  updateHeader();
+
+  const { part, q, qi } = allItems[currentIdx];
+  const area = document.getElementById('question-area');
+
+  let html = `<div class="section-heading">${part.title}</div>
+              <div class="section-sub">${part.instruction}</div>
+              <div class="question-card">
+                <div class="q-number">Question ${currentIdx+1} · Part ${part.id} #${qi+1}</div>`;
+
+  if (part.type === 'mc') {
+    html += `<div class="q-text">${q.text}</div>
+             <div class="options" id="opts">`;
+    const labels = ['a','b','c','d'];
+    q.options.forEach((opt, i) => {
+      html += `<button class="opt-btn" id="opt-${i}" onclick="checkMC(${i})">
+                 <span class="opt-label">${labels[i]})</span>${opt}
+               </button>`;
+    });
+    html += `</div>`;
+  } else if (part.type === 'fill') {
+    // wordbank
+    const wb = part.wordbank || [];
+    const wbUniq = [...new Set(wb)];
+    html += `<div class="wordbank">`;
+    wbUniq.sort().forEach(w => { html += `<span class="wb-word">${w}</span>`; });
+    html += `</div>`;
+    html += `<div class="q-text">${q.text.replace('______________','<strong>__________</strong>')}</div>
+             <div class="fill-row">
+               <input class="fill-input" id="fill-inp" type="text" placeholder="Type your answer…" autocomplete="off" />
+               <button class="check-btn" onclick="checkFill()">Check</button>
+             </div>`;
+  } else if (part.type === 'fill-verb') {
+    html += `<div class="q-text">Blank ${qi+1}: verb = <strong>${q.verb}</strong></div>
+             <div class="fill-row">
+               <input class="fill-input" id="fill-inp" type="text" placeholder="to+V or V-ing…" autocomplete="off" />
+               <button class="check-btn" onclick="checkFill()">Check</button>
+             </div>`;
+  }
+
+  html += `<div class="feedback" id="feedback"></div>
+           </div>
+           <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next →</button>`;
+
+  area.innerHTML = html;
+
+  // enter key for fill
+  const fi = document.getElementById('fill-inp');
+  if (fi) fi.addEventListener('keydown', e => { if (e.key === 'Enter' && !questionDone) checkFill(); });
+}
+
+// ─────────────────────────────────────────
+// CHECK MC
+// ─────────────────────────────────────────
+function checkMC(chosen) {
+  if (questionDone) return;
+  const { q } = allItems[currentIdx];
+  attempts++;
+  const btn = document.getElementById(`opt-${chosen}`);
+  const feedback = document.getElementById('feedback');
+  const labels = ['a','b','c','d'];
+
+  if (chosen === q.answer) {
+    // Correct
+    btn.classList.add('correct-reveal');
+    disableOptions();
+    const pts = attempts === 1 ? 1 : 0;
+    score += pts;
+    partScores[allItems[currentIdx].part.id] += pts;
+    feedback.className = 'feedback show correct-fb';
+    feedback.innerHTML = `<div class="fb-title">✅ Correct!</div>${attempts>1?'You got it right on attempt '+attempts+'. No points this time, but well done!':'Full point earned.'}`;
+    questionDone = true;
+    document.getElementById('next-btn').classList.add('show');
+    saveScore();
+    updateHeader();
+  } else {
+    btn.classList.add('selected-wrong');
+    btn.disabled = true;
+    feedback.className = 'feedback show wrong-fb';
+    if (attempts === 1) {
+      feedback.innerHTML = `<div class="fb-title">❌ Not quite.</div>Try again! Hint: ${q.clue}`;
+    } else {
+      feedback.innerHTML = `<div class="fb-title">❌ Still not right.</div>Hint: ${q.clue} — Keep trying!`;
+    }
+  }
+}
+
+function disableOptions() {
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+  // reveal correct
+  const { q } = allItems[currentIdx];
+  document.getElementById(`opt-${q.answer}`).classList.add('correct-reveal');
+}
+
+// ─────────────────────────────────────────
+// CHECK FILL
+// ─────────────────────────────────────────
+function checkFill() {
+  if (questionDone) return;
+  const { q, part } = allItems[currentIdx];
+  const inp = document.getElementById('fill-inp');
+  const val = inp.value.trim().toLowerCase();
+  const ans = q.answer.toLowerCase();
+  attempts++;
+  const feedback = document.getElementById('feedback');
+
+  // flexible matching for gerunds/infinitives
+  let correct = false;
+  if (part.type === 'fill-verb') {
+    const normalized = val.replace(/\s+/g,'');
+    const ansnorm = ans.replace(/\s+/g,'');
+    correct = normalized === ansnorm;
+  } else {
+    correct = val === ans;
+  }
+
+  if (correct) {
+    inp.classList.add('correct');
+    inp.disabled = true;
+    document.querySelector('.check-btn').disabled = true;
+    const pts = attempts === 1 ? 1 : 0;
+    score += pts;
+    partScores[allItems[currentIdx].part.id] += pts;
+    feedback.className = 'feedback show correct-fb';
+    feedback.innerHTML = `<div class="fb-title">✅ Correct! The answer is: <em>${q.answer}</em></div>${attempts>1?'Right on attempt '+attempts+'. Keep it up!':'Full point earned.'}`;
+    questionDone = true;
+    document.getElementById('next-btn').classList.add('show');
+    saveScore();
+    updateHeader();
+  } else {
+    inp.classList.add('wrong');
+    inp.value = '';
+    setTimeout(() => { inp.classList.remove('wrong'); inp.focus(); }, 600);
+    feedback.className = 'feedback show wrong-fb';
+    if (attempts === 1) {
+      feedback.innerHTML = `<div class="fb-title">❌ Not quite.</div>Hint: ${q.clue}`;
+    } else {
+      feedback.innerHTML = `<div class="fb-title">❌ Try again.</div>Hint: ${q.clue} — Expected form: <strong>${q.answer}</strong>`;
+    }
+  }
+}
+
+// ─────────────────────────────────────────
+// NEXT
+// ─────────────────────────────────────────
+function nextQuestion() {
+  currentIdx++;
+  saveScore();
+  renderQuestion();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ─────────────────────────────────────────
+// FINISH
+// ─────────────────────────────────────────
+function showFinish() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  const fs = document.getElementById('finish-screen');
+  fs.style.display = 'block';
+  document.getElementById('f-name').textContent = studentName;
+  document.getElementById('f-score').textContent = score;
+  document.getElementById('f-total').textContent = `out of ${TOTAL_PTS} points`;
+
+  // count per part
+  const partTotal = { A:7, B:8, C:10, D:10, E:11 };
+  let html = '';
+  ['A','B','C','D','E'].forEach(p => {
+    html += `<div class="fb-row">
+      <span class="fb-part">Part ${p}</span>
+      <span class="fb-pts">${partScores[p]} / ${partTotal[p]}</span>
+    </div>`;
+  });
+  document.getElementById('f-breakdown').innerHTML = html;
+
+  // final save
+  saveScore();
+  renderTeacher();
+}
+
+// initial teacher render
+renderTeacher();
+</script>
+</body>
+</html>
